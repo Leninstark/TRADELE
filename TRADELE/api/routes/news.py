@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect
@@ -249,7 +249,7 @@ def _build_ws_payload(username: str) -> dict[str, Any]:
         return {
             "type": "feed_update",
             "feeds": list_feeds(db, username),
-            "at": datetime.utcnow().isoformat() + "Z",
+            "at": datetime.now(timezone.utc).isoformat(),
         }
     finally:
         db.close()
