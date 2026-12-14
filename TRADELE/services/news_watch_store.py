@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Optional
 
 from sqlalchemy.orm import Session
@@ -121,7 +121,7 @@ def save_feed(
     if row:
         row.payload = payload
         row.seen_links = seen_links
-        row.updated_at = datetime.utcnow()
+        row.updated_at = datetime.now(timezone.utc)
     else:
         db.add(
             NewsWatchFeed(
@@ -151,7 +151,7 @@ def acknowledge_feed(db: Session, username: str, symbol: str) -> bool:
     payload["has_new"] = False
     payload["new_count"] = 0
     row.payload = payload
-    row.updated_at = datetime.utcnow()
+    row.updated_at = datetime.now(timezone.utc)
     db.commit()
     return True
 
