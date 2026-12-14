@@ -484,7 +484,8 @@ Be specific to the timestamps. No other tickers. Educate, don't fluff."""
     text = raw.strip()
     if text.startswith("```"):
         text = re.sub(r"^```(?:json)?\s*", "", text)
-        text = re.sub(r"\s*```$", "", text)
+        if text.endswith("```"):
+            text = text[:-3].rstrip()
     try:
         data = json.loads(text)
         data["engine"] = "ai"
