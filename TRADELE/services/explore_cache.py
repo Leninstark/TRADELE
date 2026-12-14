@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import logging
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from typing import Any, Optional
 
 from sqlalchemy.orm import Session
@@ -38,7 +38,7 @@ def get_cached_analysis(
 
 
 def touch_access(db: Session, row: ExploreAnalysisCache) -> None:
-    row.accessed_at = datetime.utcnow()
+    row.accessed_at = datetime.now(timezone.utc)
     try:
         db.commit()
     except Exception:
@@ -53,7 +53,7 @@ def upsert_analysis(db: Session, payload: dict[str, Any]) -> None:
         return
     today = date.today()
     company = str(payload.get("company") or sym)
-    now = datetime.utcnow()
+    now = datetime.now(timezone.utc)
     row = (
         db.query(ExploreAnalysisCache)
         .filter(ExploreAnalysisCache.symbol == sym)
