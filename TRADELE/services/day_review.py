@@ -5,7 +5,7 @@ import json
 import logging
 import math
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from typing import Any, Optional
 
 from sqlalchemy.orm import Session
@@ -653,7 +653,7 @@ def build_symbol_chart(
                 "style": style,
                 "symbol": symbol,
                 "ai": ai,
-                "generated_at": datetime.utcnow().isoformat(),
+                "generated_at": datetime.now(timezone.utc).isoformat(),
             }
             day_row.summary = summary
             try:
