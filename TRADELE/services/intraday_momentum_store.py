@@ -6,7 +6,7 @@ stays deterministic for the full day.
 from __future__ import annotations
 
 import logging
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from typing import Any, Optional
 from zoneinfo import ZoneInfo
 
@@ -208,8 +208,8 @@ def save_momentum_scan(
                 username=username or "leninstark",
                 as_of=as_of,
                 target_date=_next_weekday(as_of),
-                started_at=datetime.utcnow(),
-                finished_at=datetime.utcnow(),
+                started_at=datetime.now(timezone.utc),
+                finished_at=datetime.now(timezone.utc),
                 status="empty",
                 error_message=error_message
                 or result.get("message")
@@ -246,7 +246,7 @@ def save_momentum_scan(
                 IntradayMomentumCandidate.run_id == existing.id
             ).delete()
             run = existing
-            run.finished_at = datetime.utcnow()
+            run.finished_at = datetime.now(timezone.utc)
             run.status = status if not result.get("error") else "partial"
             run.error_message = error_message or result.get("message")
             run.scanned = scanned
@@ -261,8 +261,8 @@ def save_momentum_scan(
                 username=username or "leninstark",
                 as_of=as_of,
                 target_date=_next_weekday(as_of),
-                started_at=datetime.utcnow(),
-                finished_at=datetime.utcnow(),
+                started_at=datetime.now(timezone.utc),
+                finished_at=datetime.now(timezone.utc),
                 status=status if not result.get("error") else "partial",
                 error_message=error_message or result.get("message") or result.get("error"),
                 scanned=scanned,
