@@ -58,6 +58,17 @@ def _extract_json(raw: str) -> str:
     return raw
 
 
+def _safe_log_value(value: Any) -> str:
+    """Strip CR/LF (and other control chars) from a value before it is logged.
+
+    `symbol` here can originate from free-text user input (see
+    `resolve_symbol`'s fallback) and is otherwise logged verbatim, which lets
+    an attacker forge extra log lines/fields (CWE-117 log injection).
+    """
+    text = str(value)
+    return "".join(ch for ch in text if ch.isprintable() and ch not in ("\r", "\n"))
+
+
 def _return_pct(closes: list[float], days: int) -> Optional[float]:
     if len(closes) <= days:
         return None
@@ -190,7 +201,11 @@ def build_metrics(symbol: str, db: Session) -> Optional[dict[str, Any]]:
 
             if isinstance(cache_err, KiteRateLimitError):
                 raise
-            logger.debug("cached fetch failed for %s (%s); retrying without cache", symbol, cache_err)
+            logger.debug(
+                "cached fetch failed for %s (%s); retrying without cache",
+                _safe_log_value(symbol),
+                _safe_log_value(cache_err),
+            )
             try:
                 db.rollback()
             except Exception:
@@ -203,7 +218,9 @@ def build_metrics(symbol: str, db: Session) -> Optional[dict[str, Any]]:
 
         if isinstance(e, KiteRateLimitError):
             raise
-        logger.warning("historical fetch failed for %s: %s", symbol, e)
+        logger.warning(
+            "historical fetch failed for %s: %s", _safe_log_value(symbol), _safe_log_value(e)
+        )
         return None
     if not candles or len(candles) < 20:
         return None
