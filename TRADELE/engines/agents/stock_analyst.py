@@ -58,6 +58,17 @@ def _extract_json(raw: str) -> str:
     return raw
 
 
+def _safe_log_value(value: Any) -> str:
+    """Strip CR/LF (and other control chars) from a value before it is logged.
+
+    `symbol` here can originate from free-text user input (see
+    `resolve_symbol`'s fallback) and is otherwise logged verbatim, which lets
+    an attacker forge extra log lines/fields (CWE-117 log injection).
+    """
+    text = str(value)
+    return "".join(ch for ch in text if ch.isprintable() and ch not in ("\r", "\n"))
+
+
 def _return_pct(closes: list[float], days: int) -> Optional[float]:
     if len(closes) <= days:
         return None
@@ -443,7 +454,11 @@ def analyze_stock(query: str, db: Session) -> dict[str, Any]:
             report = json.loads(_extract_json(raw))
             report["engine"] = last_llm_provider() or settings.llm_provider or "llm"
         except (json.JSONDecodeError, KeyError) as e:
-            logger.warning("stock analyst LLM parse failed for %s: %s", symbol, e)
+            logger.warning(
+                "stock analyst LLM parse failed for %s: %s",
+                _safe_log_value(symbol),
+                _safe_log_value(e),
+            )
             report = _rule_based_report(metrics, company or symbol)
             report["parse_note"] = "LLM response was not valid JSON; used rule-based fallback."
     else:
