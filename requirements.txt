@@ -1,43 +1,43 @@
 # FastAPI + server
-fastapi>=0.109
-uvicorn[standard]>=0.27
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
 
 # Zerodha Kite
-kiteconnect>=4.2
+kiteconnect==4.2.0
 
 # Database
-sqlalchemy>=2.0
-psycopg2-binary>=2.9
-PyYAML>=6.0
+sqlalchemy==2.0.36
+psycopg2-binary==2.9.10
+PyYAML==6.0.2
 
 # Data & analysis
-pandas>=2.0
-numpy>=1.24
-openpyxl>=3.1
-python-multipart>=0.0.9
-requests>=2.31
-httpx>=0.25
+pandas==2.2.3
+numpy==1.26.4
+openpyxl==3.1.5
+python-multipart==0.0.20
+requests==2.32.3
+httpx==0.28.1
 
 # Scheduling (IST-aware)
-apscheduler>=3.10
+apscheduler==3.10.4
 
 # News / RSS
-feedparser>=6.0
+feedparser==6.0.11
 
 # Screener.in via Apify (optional)
-apify-client>=1.6
-yfinance>=0.2.40
+apify-client==1.8.1
+yfinance==0.2.50
 
 # Notifications (Telegram via requests; email via stdlib smtplib)
 # python-telegram-bot optional
 
 # LLM / AI (optional - for agent)
-openai>=1.0
-pydantic-settings>=2.0
-langgraph>=0.2
-google-generativeai>=0.8
-pgvector>=0.3
-networkx>=3.2
+openai==1.57.4
+pydantic-settings==2.6.1
+langgraph==0.2.60
+google-generativeai==0.8.3
+pgvector==0.3.6
+networkx==3.4.2
 
 # Env
-python-dotenv>=1.0
+python-dotenv==1.0.1
