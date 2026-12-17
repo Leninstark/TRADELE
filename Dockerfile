@@ -10,7 +10,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY . .
+COPY TRADELE/ TRADELE/
+COPY config/ config/
+COPY data/ data/
 
 ENV PYTHONUNBUFFERED=1
 ENV PORT=8000
