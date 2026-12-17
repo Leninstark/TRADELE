@@ -124,9 +124,12 @@ class ZerodhaClient:
             )
         except Exception as e:
             if _is_rate_limit(e):
-                logger.warning("Kite rate limit on %s — stopping historical fetches", instrument)
+                logger.warning(
+                    "Kite rate limit on %s — stopping historical fetches",
+                    _safe_log_value(instrument),
+                )
                 raise KiteRateLimitError("Too many requests") from e
-            logger.warning("Kite historical_data failed for %s: %s", instrument, e)
+            logger.warning("Kite historical_data failed for %s: %s", _safe_log_value(instrument), e)
             raise
 
         result = [
