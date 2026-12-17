@@ -1,8 +1,10 @@
 const AUTH_KEY = 'tradele_auth'
 const USERS_KEY = 'tradele_users'
 
+// Non-secret tenant identifier — used throughout the backend API as a
+// default `username`, not a credential. No default password ships with
+// the app; see `needsFirstRunSetup` / `completeFirstRunSetup` below.
 export const DEFAULT_USERNAME = 'leninstark'
-export const DEFAULT_PASSWORD = 'Iamstark@123'
 
 export type UserRole = 'admin' | 'trader' | 'viewer'
 
@@ -20,38 +22,32 @@ export interface AuthUser {
   role: UserRole
 }
 
-function seedUsers(): PlatformUser[] {
-  return [
-    {
-      username: DEFAULT_USERNAME,
-      password: DEFAULT_PASSWORD,
-      role: 'admin',
-      name: 'Leninstark',
-      createdAt: new Date().toISOString(),
-    },
-  ]
-}
-
 export function listUsers(): PlatformUser[] {
   try {
     const raw = localStorage.getItem(USERS_KEY)
-    if (!raw) {
-      const seeded = seedUsers()
-      localStorage.setItem(USERS_KEY, JSON.stringify(seeded))
-      return seeded
-    }
+    if (!raw) return []
     const users = JSON.parse(raw) as PlatformUser[]
-    if (!Array.isArray(users) || users.length === 0) {
-      const seeded = seedUsers()
-      localStorage.setItem(USERS_KEY, JSON.stringify(seeded))
-      return seeded
-    }
-    return users
+    return Array.isArray(users) ? users : []
   } catch {
-    const seeded = seedUsers()
-    localStorage.setItem(USERS_KEY, JSON.stringify(seeded))
-    return seeded
+    return []
   }
+}
+
+/** True until an admin password has been set for the first time on this browser. */
+export function needsFirstRunSetup(): boolean {
+  return listUsers().length === 0
+}
+
+/**
+ * One-time setup: create the primary admin account with an operator-chosen
+ * password. Stored only in this browser's localStorage — no password value
+ * ships in source or in the compiled bundle.
+ */
+export function completeFirstRunSetup(password: string): PlatformUser {
+  if (!needsFirstRunSetup()) {
+    throw new Error('Setup has already been completed')
+  }
+  return addUser({ username: DEFAULT_USERNAME, password, role: 'admin' })
 }
 
 function saveUsers(users: PlatformUser[]) {

@@ -768,6 +768,16 @@
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
 }
 
+.login-setup-hint {
+  flex: 1 0 100%;
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  text-align: center;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+}
+
 .gw-modal .login-error {
   color: var(--gw-red);
   text-shadow: none;
