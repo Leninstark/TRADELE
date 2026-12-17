@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from datetime import date, timedelta
 from typing import Any, Optional
 
@@ -56,6 +57,19 @@ def _extract_json(raw: str) -> str:
     if "```" in raw:
         return raw.split("```")[1].replace("json", "", 1).strip()
     return raw
+
+
+_LOG_UNSAFE_RE = re.compile(r"[\r\n\x00-\x1f\x7f]")
+
+
+def _safe_log_value(value: Any) -> str:
+    """Strip CR/LF and other control characters from a value before it is logged.
+
+    `symbol` here can originate from free-text user input (see
+    `resolve_symbol`'s fallback) and is otherwise logged verbatim, which lets
+    an attacker forge extra log lines/fields (CWE-117 log injection).
+    """
+    return _LOG_UNSAFE_RE.sub("", str(value))
 
 
 def _return_pct(closes: list[float], days: int) -> Optional[float]:
@@ -190,7 +204,11 @@ def build_metrics(symbol: str, db: Session) -> Optional[dict[str, Any]]:
 
             if isinstance(cache_err, KiteRateLimitError):
                 raise
-            logger.debug("cached fetch failed for %s (%s); retrying without cache", symbol, cache_err)
+            logger.debug(
+                "cached fetch failed for %s (%s); retrying without cache",
+                _safe_log_value(symbol),
+                _safe_log_value(cache_err),
+            )
             try:
                 db.rollback()
             except Exception:
@@ -203,7 +221,9 @@ def build_metrics(symbol: str, db: Session) -> Optional[dict[str, Any]]:
 
         if isinstance(e, KiteRateLimitError):
             raise
-        logger.warning("historical fetch failed for %s: %s", symbol, e)
+        logger.warning(
+            "historical fetch failed for %s: %s", _safe_log_value(symbol), _safe_log_value(e)
+        )
         return None
     if not candles or len(candles) < 20:
         return None
