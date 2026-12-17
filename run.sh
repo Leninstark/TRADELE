@@ -31,7 +31,7 @@ fi
 
 if [[ ! -d UI/node_modules ]]; then
   echo "Installing UI dependencies..."
-  (cd UI && npm install)
+  (cd UI && npm install --ignore-scripts)
 fi
 
 # Cursor/sandbox injects HTTP(S)_PROXY to a local tunnel that 403s api.kite.trade.
