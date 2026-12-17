@@ -13,3 +13,13 @@ UI/dist
 docs
 *.md
 !README.md
+
+# Secret-shaped files (defense in depth, mirrors .gitignore; COPY is now
+# allow-list-only, but keep this so a future broader COPY stays safe)
+*.pem
+*.key
+*.crt
+id_rsa*
+credentials*.json
+service-account*.json
+data/jarvis/sessions/
