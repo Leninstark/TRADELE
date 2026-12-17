@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from datetime import date, timedelta
 from typing import Any, Optional
 
@@ -58,15 +59,17 @@ def _extract_json(raw: str) -> str:
     return raw
 
 
+_LOG_UNSAFE_RE = re.compile(r"[\r\n\x00-\x1f\x7f]")
+
+
 def _safe_log_value(value: Any) -> str:
-    """Strip CR/LF (and other control chars) from a value before it is logged.
+    """Strip CR/LF and other control characters from a value before it is logged.
 
     `symbol` here can originate from free-text user input (see
     `resolve_symbol`'s fallback) and is otherwise logged verbatim, which lets
     an attacker forge extra log lines/fields (CWE-117 log injection).
     """
-    text = str(value)
-    return "".join(ch for ch in text if ch.isprintable() and ch not in ("\r", "\n"))
+    return _LOG_UNSAFE_RE.sub("", str(value))
 
 
 def _return_pct(closes: list[float], days: int) -> Optional[float]:
