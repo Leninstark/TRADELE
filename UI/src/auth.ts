@@ -22,12 +22,31 @@ export interface AuthUser {
   role: UserRole
 }
 
+const USER_ROLES: UserRole[] = ['admin', 'trader', 'viewer']
+
+/** Validates an unknown value parsed from localStorage before it is trusted as a PlatformUser. */
+function isPlatformUser(value: unknown): value is PlatformUser {
+  if (!value || typeof value !== 'object') return false
+  const u = value as Record<string, unknown>
+  return (
+    typeof u.username === 'string' &&
+    typeof u.password === 'string' &&
+    typeof u.name === 'string' &&
+    typeof u.createdAt === 'string' &&
+    USER_ROLES.includes(u.role as UserRole)
+  )
+}
+
 export function listUsers(): PlatformUser[] {
   try {
     const raw = localStorage.getItem(USERS_KEY)
     if (!raw) return []
-    const users = JSON.parse(raw) as PlatformUser[]
-    return Array.isArray(users) ? users : []
+    const parsed: unknown = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return []
+    // Only ever trust entries that match the expected shape — localStorage
+    // is writable by any script on the page, so parsed content is untrusted
+    // input, not just serialized state.
+    return parsed.filter(isPlatformUser)
   } catch {
     return []
   }

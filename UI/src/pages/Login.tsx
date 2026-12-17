@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import {
   completeFirstRunSetup,
@@ -9,6 +9,46 @@ import {
   login,
   needsFirstRunSetup,
 } from '../auth'
+
+function SubmitArrowIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M10 17l5-5-5-5"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path d="M15 12H3" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+      <path d="M21 3v18" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+function LoginForm({
+  onSubmit,
+  submitLabel,
+  error,
+  children,
+}: {
+  onSubmit: (e: FormEvent) => void
+  submitLabel: string
+  error: string
+  children: ReactNode
+}) {
+  return (
+    <div className="login-page">
+      <form className="login-bar" onSubmit={onSubmit}>
+        {children}
+        <button type="submit" className="login-icon-btn" aria-label={submitLabel} title={submitLabel}>
+          <SubmitArrowIcon />
+        </button>
+        {error && <p className="login-error">{error}</p>}
+      </form>
+    </div>
+  )
+}
 
 export default function Login() {
   const navigate = useNavigate()
@@ -60,98 +100,46 @@ export default function Login() {
 
   if (firstRun) {
     return (
-      <div className="login-page">
-        <form className="login-bar" onSubmit={handleFirstRunSubmit}>
-          <p className="login-setup-hint">Set the admin password to finish setup</p>
-          <input
-            type="password"
-            autoComplete="new-password"
-            placeholder="New password"
-            aria-label="New password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-          <input
-            type="password"
-            autoComplete="new-password"
-            placeholder="Confirm password"
-            aria-label="Confirm password"
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-          />
-          <button type="submit" className="login-icon-btn" aria-label="Set password" title="Set password">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path
-                d="M10 17l5-5-5-5"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M15 12H3"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-              />
-              <path
-                d="M21 3v18"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-              />
-            </svg>
-          </button>
-          {error && <p className="login-error">{error}</p>}
-        </form>
-      </div>
+      <LoginForm onSubmit={handleFirstRunSubmit} submitLabel="Set password" error={error}>
+        <p className="login-setup-hint">Set the admin password to finish setup</p>
+        <input
+          type="password"
+          autoComplete="new-password"
+          placeholder="New password"
+          aria-label="New password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
+        <input
+          type="password"
+          autoComplete="new-password"
+          placeholder="Confirm password"
+          aria-label="Confirm password"
+          value={confirmPassword}
+          onChange={(e) => setConfirmPassword(e.target.value)}
+        />
+      </LoginForm>
     )
   }
 
   return (
-    <div className="login-page">
-      <form className="login-bar" onSubmit={handleSubmit}>
-        <input
-          type="text"
-          autoComplete="username"
-          placeholder="Username"
-          aria-label="Username"
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
-        />
-        <input
-          type="password"
-          autoComplete="current-password"
-          placeholder="Password"
-          aria-label="Password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
-        <button type="submit" className="login-icon-btn" aria-label="Sign in" title="Sign in">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path
-              d="M10 17l5-5-5-5"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M15 12H3"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-            />
-            <path
-              d="M21 3v18"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-            />
-          </svg>
-        </button>
-        {error && <p className="login-error">{error}</p>}
-      </form>
-    </div>
+    <LoginForm onSubmit={handleSubmit} submitLabel="Sign in" error={error}>
+      <input
+        type="text"
+        autoComplete="username"
+        placeholder="Username"
+        aria-label="Username"
+        value={username}
+        onChange={(e) => setUsername(e.target.value)}
+      />
+      <input
+        type="password"
+        autoComplete="current-password"
+        placeholder="Password"
+        aria-label="Password"
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+      />
+    </LoginForm>
   )
 }
