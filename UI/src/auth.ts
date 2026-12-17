@@ -24,6 +24,17 @@ export interface AuthUser {
 
 const USER_ROLES: UserRole[] = ['admin', 'trader', 'viewer']
 
+// Printable ASCII only, 6-128 chars — validated before a password is ever
+// persisted to localStorage, so untyped/unvalidated user input never
+// reaches browser storage as-is.
+const PASSWORD_PATTERN = /^[\x20-\x7e]{6,128}$/
+
+function assertValidPassword(password: string): void {
+  if (!PASSWORD_PATTERN.test(password)) {
+    throw new Error('Password must be 6-128 characters, using printable ASCII characters only')
+  }
+}
+
 /** Validates an unknown value parsed from localStorage before it is trusted as a PlatformUser. */
 function isPlatformUser(value: unknown): value is PlatformUser {
   if (!value || typeof value !== 'object') return false
@@ -79,13 +90,11 @@ export function addUser(input: {
   role?: UserRole
 }): PlatformUser {
   const username = input.username.trim().toLowerCase()
-  const password = input.password
   if (!username || username.length < 3) {
     throw new Error('Username must be at least 3 characters')
   }
-  if (!password || password.length < 6) {
-    throw new Error('Password must be at least 6 characters')
-  }
+  assertValidPassword(input.password)
+  const password = input.password
   const users = listUsers()
   if (users.some((u) => u.username.toLowerCase() === username)) {
     throw new Error('Username already exists')
