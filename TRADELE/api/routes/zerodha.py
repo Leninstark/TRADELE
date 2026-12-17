@@ -1,6 +1,7 @@
 """Zerodha Kite Connect — status, save access token to DB, OAuth helpers."""
 from __future__ import annotations
 
+import html
 import logging
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -117,7 +118,8 @@ def oauth_callback(
 ):
     """OAuth redirect: exchange token, save to DB, show token to copy into TRADELE popup."""
     if status and status != "success":
-        return HTMLResponse(f"<h2>Login failed</h2><p>status={status}</p>", status_code=400)
+        safe_status = html.escape(status)
+        return HTMLResponse(f"<h2>Login failed</h2><p>status={safe_status}</p>", status_code=400)
     if not request_token:
         return HTMLResponse("<h2>Missing request_token</h2>", status_code=400)
     try:
@@ -127,17 +129,19 @@ def oauth_callback(
         data = kite.generate_session(request_token, api_secret=settings.kite_api_secret)
         token = data["access_token"]
         save_access_token(db, "leninstark", token)
+        safe_token = html.escape(token)
         return HTMLResponse(
             f"""
             <html><body style="font-family:system-ui;padding:40px;max-width:560px;margin:auto">
               <h2 style="color:#00b386">Zerodha connected</h2>
               <p>Token saved to TRADELE database. You can close this tab.</p>
               <p>Or copy the access token into the Connect popup:</p>
-              <textarea readonly style="width:100%;height:80px;font-size:13px">{token}</textarea>
+              <textarea readonly style="width:100%;height:80px;font-size:13px">{safe_token}</textarea>
               <p><a href="http://localhost:5173/explore">Back to TRADELE</a></p>
             </body></html>
             """
         )
     except Exception as e:
         logger.exception("Kite callback failed")
-        return HTMLResponse(f"<h2>Token exchange failed</h2><pre>{e!s}</pre>", status_code=502)
+        safe_error = html.escape(str(e))
+        return HTMLResponse(f"<h2>Token exchange failed</h2><pre>{safe_error}</pre>", status_code=502)
