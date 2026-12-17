@@ -1,8 +1,10 @@
 const AUTH_KEY = 'tradele_auth'
 const USERS_KEY = 'tradele_users'
 
+// Non-secret tenant identifier — used throughout the backend API as a
+// default `username`, not a credential. No default password ships with
+// the app; see `needsFirstRunSetup` / `completeFirstRunSetup` below.
 export const DEFAULT_USERNAME = 'leninstark'
-export const DEFAULT_PASSWORD = 'Iamstark@123'
 
 export type UserRole = 'admin' | 'trader' | 'viewer'
 
@@ -20,38 +22,62 @@ export interface AuthUser {
   role: UserRole
 }
 
-function seedUsers(): PlatformUser[] {
-  return [
-    {
-      username: DEFAULT_USERNAME,
-      password: DEFAULT_PASSWORD,
-      role: 'admin',
-      name: 'Leninstark',
-      createdAt: new Date().toISOString(),
-    },
-  ]
+const USER_ROLES: UserRole[] = ['admin', 'trader', 'viewer']
+
+// Printable ASCII only, 6-128 chars — validated before a password is ever
+// persisted to localStorage, so untyped/unvalidated user input never
+// reaches browser storage as-is.
+const PASSWORD_PATTERN = /^[\x20-\x7e]{6,128}$/
+
+function assertValidPassword(password: string): void {
+  if (!PASSWORD_PATTERN.test(password)) {
+    throw new Error('Password must be 6-128 characters, using printable ASCII characters only')
+  }
+}
+
+/** Validates an unknown value parsed from localStorage before it is trusted as a PlatformUser. */
+function isPlatformUser(value: unknown): value is PlatformUser {
+  if (!value || typeof value !== 'object') return false
+  const u = value as Record<string, unknown>
+  return (
+    typeof u.username === 'string' &&
+    typeof u.password === 'string' &&
+    typeof u.name === 'string' &&
+    typeof u.createdAt === 'string' &&
+    USER_ROLES.includes(u.role as UserRole)
+  )
 }
 
 export function listUsers(): PlatformUser[] {
   try {
     const raw = localStorage.getItem(USERS_KEY)
-    if (!raw) {
-      const seeded = seedUsers()
-      localStorage.setItem(USERS_KEY, JSON.stringify(seeded))
-      return seeded
-    }
-    const users = JSON.parse(raw) as PlatformUser[]
-    if (!Array.isArray(users) || users.length === 0) {
-      const seeded = seedUsers()
-      localStorage.setItem(USERS_KEY, JSON.stringify(seeded))
-      return seeded
-    }
-    return users
+    if (!raw) return []
+    const parsed: unknown = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return []
+    // Only ever trust entries that match the expected shape — localStorage
+    // is writable by any script on the page, so parsed content is untrusted
+    // input, not just serialized state.
+    return parsed.filter(isPlatformUser)
   } catch {
-    const seeded = seedUsers()
-    localStorage.setItem(USERS_KEY, JSON.stringify(seeded))
-    return seeded
+    return []
   }
+}
+
+/** True until an admin password has been set for the first time on this browser. */
+export function needsFirstRunSetup(): boolean {
+  return listUsers().length === 0
+}
+
+/**
+ * One-time setup: create the primary admin account with an operator-chosen
+ * password. Stored only in this browser's localStorage — no password value
+ * ships in source or in the compiled bundle.
+ */
+export function completeFirstRunSetup(password: string): PlatformUser {
+  if (!needsFirstRunSetup()) {
+    throw new Error('Setup has already been completed')
+  }
+  return addUser({ username: DEFAULT_USERNAME, password, role: 'admin' })
 }
 
 function saveUsers(users: PlatformUser[]) {
@@ -64,13 +90,11 @@ export function addUser(input: {
   role?: UserRole
 }): PlatformUser {
   const username = input.username.trim().toLowerCase()
-  const password = input.password
   if (!username || username.length < 3) {
     throw new Error('Username must be at least 3 characters')
   }
-  if (!password || password.length < 6) {
-    throw new Error('Password must be at least 6 characters')
-  }
+  assertValidPassword(input.password)
+  const password = input.password
   const users = listUsers()
   if (users.some((u) => u.username.toLowerCase() === username)) {
     throw new Error('Username already exists')
