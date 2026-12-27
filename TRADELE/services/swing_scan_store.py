@@ -1,7 +1,7 @@
 """Persist and load latest swing tab scan results."""
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Callable
 
 from sqlalchemy.orm import Session
@@ -251,7 +251,7 @@ def run_refresh_all(db: Session, max_symbols: int = 400) -> dict[str, Any]:
         "dashboard": dashboard_result,
         "stock_score": score_result,
         "started_at": started.isoformat(),
-        "finished_at": datetime.utcnow().isoformat(),
+        "finished_at": datetime.now(timezone.utc).isoformat(),
         "failed_steps": failed,
     }
 
