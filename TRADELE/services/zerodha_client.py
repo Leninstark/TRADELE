@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from datetime import date, timedelta
 from typing import Any, Optional
 
@@ -24,6 +25,19 @@ class KiteRateLimitError(RuntimeError):
 
     def __init__(self, message: str = "Too many requests"):
         super().__init__(message)
+
+
+_LOG_UNSAFE_RE = re.compile(r"[\r\n\x00-\x1f\x7f]")
+
+
+def _safe_log_value(value: Any) -> str:
+    """Strip CR/LF and other control characters from a value before it is logged.
+
+    `instrument` here can originate from free-text user input and is otherwise
+    logged verbatim, which lets an attacker forge extra log lines/fields
+    (CWE-117 log injection).
+    """
+    return _LOG_UNSAFE_RE.sub("", str(value))
 
 
 def _is_rate_limit(exc: BaseException) -> bool:
@@ -188,9 +202,13 @@ class ZerodhaClient:
             )
         except Exception as e:
             if _is_rate_limit(e):
-                logger.warning("Kite rate limit on %s 1-min — stopping", instrument)
+                logger.warning(
+                    "Kite rate limit on %s 1-min — stopping", _safe_log_value(instrument)
+                )
                 raise KiteRateLimitError("Too many requests") from e
-            logger.warning("Kite 1-min historical failed for %s: %s", instrument, e)
+            logger.warning(
+                "Kite 1-min historical failed for %s: %s", _safe_log_value(instrument), e
+            )
             raise
 
         result = [
